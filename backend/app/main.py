@@ -18,7 +18,9 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from .labels import CONTRACTS, label_for
-from .scenario import DEFAULT_SOLUTION, REASON_SOLUTIONS, build_row, explain, load_model
+from .scenario import (
+    DEFAULT_SOLUTION, REASON_SOLUTIONS, build_row, customer_base, explain, load_model, scenario_from_base,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -256,7 +258,16 @@ def get_customer(customer_id: str):
             {"feature": k, "label": label_for(k), "score": round(v, 4)}
             for k, v in list(shap.items())[:8]
         ],
+        "scenario": _customer_scenario(customer_id),
     }
+
+
+def _customer_scenario(customer_id: str):
+    """Ne-olursa simülasyonunun başlangıç değerleri; yalnızca Telco'da (OpenML'de None)."""
+    if ACTIVE is not DATASETS["telco"]:
+        return None
+    base = _load(customer_base, customer_id)
+    return None if base is None else scenario_from_base(base)
 
 
 OUTCOME_BY_RISK = {"high": "caught", "mid": "partial", "low": "missed"}
@@ -370,9 +381,9 @@ class ScenarioIn(BaseModel):
     senior_citizen: StrictBool
 
 
-def _predict(body: ScenarioIn) -> dict:
+def _predict(body: ScenarioIn, base: dict | None = None) -> dict:
     metrics = load_json("metrics.json")
-    row = build_row(body.model_dump())
+    row = build_row(body.model_dump(), base)
     prob = float(load_model().predict_proba(row)[0, 1])
     drivers = explain(row)
     risk = risk_level(prob)
@@ -403,6 +414,25 @@ def predict(body: ScenarioIn):
     if ACTIVE is not DATASETS["telco"]:
         raise HTTPException(status_code=409, detail="Senaryo tahmini yalnızca Telco veri setinde destekleniyor")
     return _load(_predict, body)
+
+
+def _what_if(base: dict, body: ScenarioIn) -> dict:
+    baseline = float(load_model().predict_proba(build_row(scenario_from_base(base), base))[0, 1])
+    out = _predict(body, base)
+    out["baseline_probability"] = round(baseline, 6)
+    out["delta"] = round(out["probability"] - baseline, 6)
+    return out
+
+
+@app.post("/api/customers/{customer_id}/what-if")
+def what_if(customer_id: str, body: ScenarioIn):
+    """Gerçek müşteri satırında formdaki alanları değiştirip yeni kayıp olasılığını hesaplar."""
+    if ACTIVE is not DATASETS["telco"]:
+        raise HTTPException(status_code=409, detail="Senaryo tahmini yalnızca Telco veri setinde destekleniyor")
+    base = _load(customer_base, customer_id)
+    if base is None:
+        raise HTTPException(status_code=404, detail=f"Müşteri bulunamadı: {customer_id}")
+    return _load(_what_if, base, body)
 
 
 def _threshold(risk: str) -> float:

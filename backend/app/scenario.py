@@ -49,17 +49,54 @@ def _yes_no(flag: bool) -> str:
     return "Yes" if flag else "No"
 
 
-def build_row(payload: dict) -> pd.DataFrame:
-    """Form alanlarını Telco satırına çevirir; eğitimle aynı özellik sırasında tek satırlık float DataFrame döner."""
-    row = dict(_defaults())
+@lru_cache
+def _raw_by_id() -> pd.DataFrame:
+    raw = pd.read_csv(ROOT / "data" / "telco_churn_raw.csv").drop(columns=["Churn"])
+    raw["TotalCharges"] = pd.to_numeric(raw["TotalCharges"], errors="coerce")
+    return raw.set_index("customerID")
+
+
+def customer_base(customer_id: str) -> dict | None:
+    """Müşterinin ham Telco satırı (customerID hariç); yoksa None."""
+    raw = _raw_by_id()
+    if customer_id not in raw.index:
+        return None
+    row = raw.loc[customer_id].to_dict()
+    if pd.isna(row["TotalCharges"]):
+        row["TotalCharges"] = _defaults()["TotalCharges"]
+    return row
+
+
+def scenario_from_base(base: dict) -> dict:
+    """Ham satırdan senaryo formunun alanları (ScenarioIn biçiminde)."""
+    return {
+        "contract": base["Contract"],
+        "tenure": int(base["tenure"]),
+        "monthly_charges": float(min(max(base["MonthlyCharges"], 18), 120)),
+        "internet_service": base["InternetService"],
+        "tech_support": base["TechSupport"] == "Yes",
+        "online_security": base["OnlineSecurity"] == "Yes",
+        "payment_method": base["PaymentMethod"],
+        "senior_citizen": bool(base["SeniorCitizen"]),
+    }
+
+
+def build_row(payload: dict, base: dict | None = None) -> pd.DataFrame:
+    """Form alanlarını Telco satırına çevirir; eğitimle aynı özellik sırasında tek satırlık float DataFrame döner.
+
+    base verilirse (gerçek müşteri satırı) formda olmayan alanlar ondan alınır, yoksa veri setinin medyan/modundan.
+    """
+    row = dict(base) if base is not None else dict(_defaults())
     tenure = payload["tenure"]
     monthly = payload["monthly_charges"]
+    unchanged = base is not None and tenure == base["tenure"] and monthly == base["MonthlyCharges"]
     row.update({
         "Contract": payload["contract"],
         "tenure": tenure,
         "MonthlyCharges": monthly,
         # tenure 0: toplam ücret yok; eğitimdeki load_telco ile aynı kural (medyan) kullanılır
-        "TotalCharges": monthly * tenure if tenure > 0 else _defaults()["TotalCharges"],
+        "TotalCharges": row["TotalCharges"] if unchanged
+        else monthly * tenure if tenure > 0 else _defaults()["TotalCharges"],
         "InternetService": payload["internet_service"],
         "TechSupport": _yes_no(payload["tech_support"]),
         "OnlineSecurity": _yes_no(payload["online_security"]),
@@ -68,6 +105,9 @@ def build_row(payload: dict) -> pd.DataFrame:
     })
     if row["InternetService"] == "No":
         row.update({c: "No internet service" for c in NET_COLS})
+    elif base is not None and base["InternetService"] == "No":
+        # internetsiz müşteriye internet eklenirse ek hizmetler varsayılan olarak alınmamış sayılır
+        row.update({c: "No" for c in NET_COLS if c not in ("TechSupport", "OnlineSecurity")})
 
     df = engineer_features(pd.DataFrame([row]))
     df = pd.get_dummies(df, columns=df.select_dtypes(exclude="number").columns.tolist())

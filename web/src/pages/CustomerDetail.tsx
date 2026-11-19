@@ -6,6 +6,7 @@ import PageHeader from "../components/PageHeader";
 import Button from "../components/Button";
 import RiskBadge from "../components/RiskBadge";
 import OutcomeBadge from "../components/OutcomeBadge";
+import WhatIfCard from "../components/WhatIfCard";
 import { fetchCustomer, fetchPostmortemDetail } from "../lib/api";
 import { dec, num, pct } from "../lib/format";
 import type { CustomerDetail as CustomerDetailType, Outcome, PostmortemDetail } from "../lib/types";
@@ -76,6 +77,8 @@ function DetailView({ data }: { data: CustomerDetailType }) {
       </Card>
 
       {data.actual_churn && <PostmortemSection id={data.customer_id} />}
+
+      {data.scenario && <WhatIfCard customerId={data.customer_id} initial={data.scenario} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card title="Ana neden" subtitle="Model için bu müşteride en yüksek katkılı değişken">

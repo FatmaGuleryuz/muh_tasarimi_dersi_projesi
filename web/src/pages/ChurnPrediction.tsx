@@ -18,7 +18,7 @@ const DEFAULTS: PredictRequest = {
 
 const UNSUPPORTED_MSG = "Senaryo tahmini yalnızca Telco veri setinde destekleniyor";
 
-const PAYMENTS: { value: PaymentMethod; label: string }[] = [
+export const PAYMENTS: { value: PaymentMethod; label: string }[] = [
   { value: "Electronic check", label: "Elektronik çek" },
   { value: "Mailed check", label: "Posta çeki" },
   { value: "Bank transfer (automatic)", label: "Otomatik banka havalesi" },
@@ -37,7 +37,7 @@ const RISK_TEXT: Record<RiskLevel, { label: string; text: string; bg: string }> 
   low: { label: "Düşük risk alanı (< %40)", text: "text-sage", bg: "bg-sage/10 border-sage/20" },
 };
 
-function Segment<T extends string | boolean>({
+export function Segment<T extends string | boolean>({
   label, options, value, onChange, disabled = false, describedBy,
 }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; disabled?: boolean; describedBy?: string }) {
   return (
@@ -67,7 +67,7 @@ function Segment<T extends string | boolean>({
   );
 }
 
-function Row({ title, hint, htmlFor, note, noteId, children }: {
+export function Row({ title, hint, htmlFor, note, noteId, children }: {
   title: string; hint?: string; htmlFor?: string; note?: string; noteId?: string; children: ReactNode;
 }) {
   return (

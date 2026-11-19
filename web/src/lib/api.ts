@@ -1,4 +1,4 @@
-import type { CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary } from "./types";
+import type { CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary, WhatIfResponse } from "./types";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -54,3 +54,11 @@ export const fetchInterventionPlans = (risk: PlanRisk) =>
 
 export const interventionExportUrl = (action: string, risk: PlanRisk) =>
   `/api/intervention-plans/export.csv?action=${encodeURIComponent(action)}&risk=${encodeURIComponent(risk)}`;
+
+export const whatIf = (id: string, body: PredictRequest, signal?: AbortSignal) =>
+  getJson<WhatIfResponse>(`/api/customers/${encodeURIComponent(id)}/what-if`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });

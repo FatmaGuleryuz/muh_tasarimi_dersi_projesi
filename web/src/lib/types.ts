@@ -37,6 +37,8 @@ export interface CustomerDetail {
   reason_feature: string;
   action: string;
   overall_top_drivers: { feature: string; label: string; score: number }[];
+  /** Ne-olursa simülasyonunun başlangıç değerleri; openml_churn'de null */
+  scenario: PredictRequest | null;
 }
 
 // backend/app/main.py -> GET /api/postmortem yanıtı (kayıp müşteri postmortem)
@@ -118,3 +120,6 @@ export interface InterventionPlans {
   plans: InterventionPlan[];
   insight: { top_action: string; top_share: number };
 }
+
+// backend/app/main.py -> POST /api/customers/{id}/what-if (yalnızca Telco)
+export interface WhatIfResponse extends PredictResponse { baseline_probability: number; delta: number }
