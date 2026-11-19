@@ -526,3 +526,51 @@ def export_intervention_plan(action: str, risk: PLAN_RISKS = "high_mid"):
         out.to_csv(index=False).encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="mudahale_plani.csv"'},
     )
+
+
+THRESHOLDS = [round(t / 100, 2) for t in range(5, 100, 5)]
+
+
+def _threshold_analysis(churn_cost: float, intervention_cost: float, success_rate: float) -> dict:
+    """Test setinde her eşik için: hedeflenen müşteri, yakalanan gerçek kayıp ve net kazanç.
+
+    Net kazanç = yakalanan kayıp × başarı oranı × kayıp maliyeti − hedeflenen × müdahale maliyeti.
+    """
+    df = load_customers()
+    prob = df["churn_probability"].to_numpy()
+    churn = df["actual_churn"].astype(bool).to_numpy()
+    rows = []
+    for t in THRESHOLDS:
+        targeted = prob >= t
+        n = int(targeted.sum())
+        caught = int((targeted & churn).sum())
+        saved = caught * success_rate * churn_cost
+        cost = n * intervention_cost
+        rows.append({
+            "threshold": t,
+            "targeted": n,
+            "caught": caught,
+            "precision": round(caught / n, 4) if n else 0.0,
+            "recall": round(caught / int(churn.sum()), 4) if churn.any() else 0.0,
+            "net_benefit": round(saved - cost, 2),
+        })
+    best = max(rows, key=lambda r: r["net_benefit"])
+    current = next(r for r in rows if r["threshold"] == HIGH_THRESHOLD)
+    return {
+        "customers": len(df),
+        "actual_churners": int(churn.sum()),
+        "current_threshold": HIGH_THRESHOLD,
+        "best": best,
+        "current": current,
+        "rows": rows,
+    }
+
+
+@app.get("/api/threshold-analysis")
+def threshold_analysis(
+    churn_cost: float = Query(1000, gt=0, le=1_000_000, allow_inf_nan=False),
+    intervention_cost: float = Query(100, ge=0, le=1_000_000, allow_inf_nan=False),
+    success_rate: float = Query(0.3, gt=0, le=1, allow_inf_nan=False),
+):
+    """Maliyet bazlı eşik analizi: hangi risk eşiğinden itibaren müdahale etmek en kârlı?"""
+    return _load(_threshold_analysis, churn_cost, intervention_cost, success_rate)

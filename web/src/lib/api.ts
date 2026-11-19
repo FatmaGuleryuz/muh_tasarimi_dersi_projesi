@@ -1,4 +1,4 @@
-import type { CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary, WhatIfResponse } from "./types";
+import type { CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary, ThresholdAnalysis, WhatIfResponse } from "./types";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -62,3 +62,12 @@ export const whatIf = (id: string, body: PredictRequest, signal?: AbortSignal) =
     body: JSON.stringify(body),
     signal,
   });
+
+export interface CostInputs { churn_cost: number; intervention_cost: number; success_rate: number }
+export const fetchThresholdAnalysis = (c: CostInputs, signal?: AbortSignal) =>
+  getJson<ThresholdAnalysis>(
+    `/api/threshold-analysis?${new URLSearchParams({
+      churn_cost: String(c.churn_cost), intervention_cost: String(c.intervention_cost), success_rate: String(c.success_rate),
+    })}`,
+    { signal },
+  );

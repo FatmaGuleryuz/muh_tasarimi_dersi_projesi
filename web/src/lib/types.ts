@@ -123,3 +123,10 @@ export interface InterventionPlans {
 
 // backend/app/main.py -> POST /api/customers/{id}/what-if (yalnızca Telco)
 export interface WhatIfResponse extends PredictResponse { baseline_probability: number; delta: number }
+
+// backend/app/main.py -> GET /api/threshold-analysis
+export interface ThresholdRow { threshold: number; targeted: number; caught: number; precision: number; recall: number; net_benefit: number }
+export interface ThresholdAnalysis {
+  customers: number; actual_churners: number; current_threshold: number;
+  best: ThresholdRow; current: ThresholdRow; rows: ThresholdRow[];
+}

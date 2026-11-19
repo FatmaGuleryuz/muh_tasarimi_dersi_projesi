@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCw, Target } from "lucide-react";
 import Button from "../components/Button";
 import Card from "../components/Card";
 import PageHeader from "../components/PageHeader";
+import ThresholdCard from "../components/ThresholdCard";
 import { fetchModelReport } from "../lib/api";
 import { dec, num, pct } from "../lib/format";
 import type { ModelReport } from "../lib/types";
@@ -145,6 +146,8 @@ function ModelReportView({ data }: { data: ModelReport }) {
           )}
         </Card>
       </div>
+
+      <ThresholdCard />
     </>
   );
 }
