@@ -14,9 +14,11 @@ from typing import Literal, Optional
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
+from . import custom
 from .batch import BatchError, parse_csv, predict_batch
 from .labels import CONTRACTS, label_for
 from .scenario import (
@@ -600,3 +602,44 @@ def batch_sample():
         out.to_csv(index=False).encode("utf-8"), media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="ornek_musteriler.csv"'},
     )
+
+
+# ---- Kendi veri setiyle eğitim (veri setinden bağımsız; ACTIVE profilini kullanmaz) ----
+
+def _custom(fn, *args):
+    try:
+        return fn(*args)
+    except custom.CustomError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except custom.NotFound as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.post("/api/custom/inspect")
+async def custom_inspect(request: Request):
+    """CSV'yi okur, sütunları tanır ve hedef sütun önerir; eğitim için bir token döner."""
+    data = await request.body()
+    return await run_in_threadpool(_custom, custom.inspect, data)
+
+
+class TrainIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=1, max_length=64)
+    target: str = Field(min_length=1, max_length=200)
+    positive: Optional[str] = Field(default=None, max_length=200)
+    id_column: Optional[str] = Field(default=None, max_length=200)
+    exclude: list[str] = Field(default_factory=list, max_length=100)
+
+
+@app.post("/api/custom/train")
+def custom_train(body: TrainIn):
+    """Seçilen hedefle 3 model eğitir, en iyisini (ROC-AUC) saklar; metrikleri ve test tahminlerini döner."""
+    return _custom(custom.train, body.token, body.target, body.positive, body.exclude, body.id_column)
+
+
+@app.post("/api/custom/models/{model_id}/predict")
+async def custom_predict(model_id: str, request: Request):
+    """Eğitilmiş özel modelle yeni bir CSV'yi skorlar."""
+    data = await request.body()
+    return await run_in_threadpool(_custom, custom.predict, model_id, data)

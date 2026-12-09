@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { BarChart3, ClipboardList, History, LayoutDashboard, Play, TrendingDown, Upload, Users } from "lucide-react";
+import { BarChart3, ClipboardList, Database, History, LayoutDashboard, Play, TrendingDown, Upload, Users } from "lucide-react";
 
 const items = [
   { to: "/", label: "Genel Bakış", icon: LayoutDashboard, end: true },
@@ -8,6 +8,7 @@ const items = [
   { to: "/kayip-analizi", label: "Kayıp Analizi", icon: History },
   { to: "/kayip-tahmini", label: "Kayıp Tahmini", icon: TrendingDown },
   { to: "/yukle-ve-tahmin", label: "Yükle ve Tahmin Et", icon: Upload },
+  { to: "/kendi-verin", label: "Kendi Verinle Eğit", icon: Database },
   { to: "/mudahale-planlari", label: "Müdahale Planları", icon: ClipboardList },
   { to: "/model-ve-raporlar", label: "Model ve Raporlar", icon: BarChart3 },
 ];
