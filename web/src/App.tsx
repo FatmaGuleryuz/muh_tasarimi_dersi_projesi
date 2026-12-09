@@ -9,6 +9,7 @@ import LossAnalysis from "./pages/LossAnalysis";
 import ChurnPrediction from "./pages/ChurnPrediction";
 import InterventionPlans from "./pages/InterventionPlans";
 import UploadPredict from "./pages/UploadPredict";
+import CustomDataset from "./pages/CustomDataset";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="kayip-analizi" element={<LossAnalysis />} />
         <Route path="kayip-tahmini" element={<ChurnPrediction />} />
         <Route path="yukle-ve-tahmin" element={<UploadPredict />} />
+        <Route path="kendi-verin" element={<CustomDataset />} />
         <Route path="mudahale-planlari" element={<InterventionPlans />} />
         <Route path="model-ve-raporlar" element={<ModelReports />} />
         <Route path="*" element={<ComingSoon title="Sayfa bulunamadı" />} />

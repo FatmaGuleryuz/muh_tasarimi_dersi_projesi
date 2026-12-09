@@ -1,4 +1,4 @@
-import type { BatchResult, CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary, ThresholdAnalysis, WhatIfResponse } from "./types";
+import type { BatchResult, CustomInspect, CustomPredictResult, CustomTrainRequest, CustomTrainResult, CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary, ThresholdAnalysis, WhatIfResponse } from "./types";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -80,3 +80,14 @@ export const batchPredict = (file: File) =>
     headers: { "Content-Type": "text/csv" },
     body: file,
   });
+
+const csvPost = <T,>(url: string, file: File) =>
+  getJson<T>(url, { method: "POST", headers: { "Content-Type": "text/csv" }, body: file });
+
+export const customInspect = (file: File) => csvPost<CustomInspect>("/api/custom/inspect", file);
+export const customTrain = (body: CustomTrainRequest) =>
+  getJson<CustomTrainResult>("/api/custom/train", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+export const customPredict = (modelId: string, file: File) =>
+  csvPost<CustomPredictResult>(`/api/custom/models/${encodeURIComponent(modelId)}/predict`, file);

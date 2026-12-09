@@ -144,3 +144,28 @@ export interface BatchResult {
   };
   customers: BatchRow[];
 }
+
+// backend/app/custom.py -> kendi veri setiyle eğitim
+export interface CustomColumn {
+  name: string; kind: "numeric" | "categorical" | "text"; unique: number; missing: number;
+  examples: string[]; binary: boolean; id_like: boolean;
+}
+export interface CustomInspect {
+  token: string; rows: number; columns: CustomColumn[]; suggested_target: string | null; suggested_id: string | null;
+}
+export interface CustomRow { customer_id: string; probability: number; risk: RiskLevel; reason: string; actual?: boolean }
+export interface CustomTrainResult {
+  model_id: string; target: string; positive: string; negative: string;
+  rows: number; train_rows: number; test_rows: number; churn_rate: number;
+  features: { numeric: string[]; categorical: string[]; skipped: string[] };
+  models: ModelMetrics[]; best: string; best_label: string;
+  importance: { column: string; share: number }[];
+  test_predictions: CustomRow[];
+}
+export interface CustomPredictResult {
+  summary: { total: number; high: number; mid: number; low: number; avg_probability: number };
+  customers: CustomRow[];
+}
+export interface CustomTrainRequest {
+  token: string; target: string; positive?: string | null; id_column?: string | null; exclude: string[];
+}
