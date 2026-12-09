@@ -130,3 +130,17 @@ export interface ThresholdAnalysis {
   customers: number; actual_churners: number; current_threshold: number;
   best: ThresholdRow; current: ThresholdRow; rows: ThresholdRow[];
 }
+
+// backend/app/main.py -> POST /api/batch-predict yanıtı
+export interface BatchRow {
+  customer_id: string; probability: number; risk: RiskLevel; reason: string; action: string;
+  /** Yalnızca yüklenen dosyada Churn sütunu varsa */
+  actual_churn?: boolean;
+}
+export interface BatchResult {
+  summary: {
+    total: number; high: number; mid: number; low: number; avg_probability: number;
+    accuracy?: number; actual_churn_rate?: number;
+  };
+  customers: BatchRow[];
+}

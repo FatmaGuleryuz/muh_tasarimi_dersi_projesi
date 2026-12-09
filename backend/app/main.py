@@ -12,11 +12,12 @@ from pathlib import Path
 from typing import Literal, Optional
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
+from .batch import BatchError, parse_csv, predict_batch
 from .labels import CONTRACTS, label_for
 from .scenario import (
     DEFAULT_SOLUTION, REASON_SOLUTIONS, build_row, customer_base, explain, load_model, scenario_from_base,
@@ -574,3 +575,28 @@ def threshold_analysis(
 ):
     """Maliyet bazlı eşik analizi: hangi risk eşiğinden itibaren müdahale etmek en kârlı?"""
     return _load(_threshold_analysis, churn_cost, intervention_cost, success_rate)
+
+
+@app.post("/api/batch-predict")
+async def batch_predict(request: Request):
+    """Gövdedeki Telco biçimli CSV'nin her satırı için kayıp olasılığı, ana neden ve aksiyon döner."""
+    if ACTIVE is not DATASETS["telco"]:
+        raise HTTPException(status_code=409, detail="Toplu tahmin yalnızca Telco veri setinde destekleniyor")
+    data = await request.body()
+    try:
+        df = parse_csv(data)
+        return predict_batch(df, risk_level)
+    except BatchError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+
+@app.get("/api/batch-predict/sample.csv")
+def batch_sample():
+    """Örnek dosya: test setinden (modelin eğitimde görmediği) 300 müşterinin ham satırları, gerçek Churn ile."""
+    ids = _load(load_customers)["customerID"].head(300)
+    raw = pd.read_csv(ROOT / DATASETS["telco"]["raw"])
+    out = raw[raw["customerID"].isin(ids)]
+    return Response(
+        out.to_csv(index=False).encode("utf-8"), media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="ornek_musteriler.csv"'},
+    )

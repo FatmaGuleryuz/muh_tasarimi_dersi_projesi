@@ -1,4 +1,4 @@
-import type { CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary, ThresholdAnalysis, WhatIfResponse } from "./types";
+import type { BatchResult, CustomerDetail, CustomerList, InterventionPlans, ModelReport, Outcome, PlanRisk, PostmortemDetail, PostmortemList, PredictRequest, PredictResponse, RiskLevel, Summary, ThresholdAnalysis, WhatIfResponse } from "./types";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -20,8 +20,9 @@ export const fetchSummary = () => getJson<Summary>("/api/summary");
 
 export const fetchModelReport = () => getJson<ModelReport>("/api/model-report");
 
-export function fetchCustomers(opts: { risk?: RiskLevel | ""; q?: string } = {}): Promise<CustomerList> {
+export function fetchCustomers(opts: { risk?: RiskLevel | ""; q?: string; limit?: number } = {}): Promise<CustomerList> {
   const params = new URLSearchParams();
+  if (opts.limit) params.set("limit", String(opts.limit));
   if (opts.risk) params.set("risk", opts.risk);
   if (opts.q) params.set("q", opts.q);
   const qs = params.toString();
@@ -71,3 +72,11 @@ export const fetchThresholdAnalysis = (c: CostInputs, signal?: AbortSignal) =>
     })}`,
     { signal },
   );
+
+export const BATCH_SAMPLE_URL = "/api/batch-predict/sample.csv";
+export const batchPredict = (file: File) =>
+  getJson<BatchResult>("/api/batch-predict", {
+    method: "POST",
+    headers: { "Content-Type": "text/csv" },
+    body: file,
+  });
