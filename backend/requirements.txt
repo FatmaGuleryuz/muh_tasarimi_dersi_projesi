@@ -1,10 +1,12 @@
-fastapi
-uvicorn[standard]
-pandas
-numpy
-joblib
-scikit-learn
-xgboost
-shap
-matplotlib
-scipy
+# Sürümler model.joblib'in eğitildiği ortamla aynı tutulur (joblib/pickle uyumu için).
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.2
+pandas==3.1.1
+numpy==2.4.6
+joblib==1.6.0
+scikit-learn==1.9.1
+xgboost==3.2.0
+shap==0.51.0
+matplotlib==3.11.2
+scipy==1.17.1
